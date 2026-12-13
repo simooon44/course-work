@@ -7,7 +7,7 @@
 #include <system_error>
 
 class TempDirectory {
-public:
+   public:
     TempDirectory() {
         const auto base = std::filesystem::temp_directory_path();
         std::random_device random;
@@ -28,10 +28,8 @@ public:
         std::filesystem::remove_all(path, error);
     }
 
-    const std::filesystem::path& get() const {
-        return path;
-    }
+    const std::filesystem::path& get() const { return path; }
 
-private:
+   private:
     std::filesystem::path path;
 };

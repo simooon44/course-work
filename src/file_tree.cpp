@@ -21,9 +21,10 @@
 #endif
 #include <windows.h>
 #else
-#include <cerrno>
 #include <fcntl.h>
 #include <unistd.h>
+
+#include <cerrno>
 #endif
 
 namespace {
@@ -49,12 +50,14 @@ Value bucket(Value value) {
 
 enum class Boundary { at_least, greater };
 
-std::size_t boundary_index(const std::vector<Value>& values, Value value, Boundary boundary) {
+std::size_t boundary_index(const std::vector<Value>& values, Value value,
+                           Boundary boundary) {
     std::size_t left = 0;
     std::size_t right = values.size();
     while (left < right) {
         const std::size_t middle = left + (right - left) / 2;
-        if (values[middle] < value || (boundary == Boundary::greater && values[middle] == value)) {
+        if (values[middle] < value ||
+            (boundary == Boundary::greater && values[middle] == value)) {
             left = middle + 1;
         } else {
             right = middle;
@@ -83,7 +86,8 @@ void write_le(std::ostream& stream, UInt value) {
         byte = static_cast<unsigned char>(value & 0xff);
         value >>= 8;
     }
-    if (!stream.write(reinterpret_cast<const char*>(bytes.data()), bytes.size())) {
+    if (!stream.write(reinterpret_cast<const char*>(bytes.data()),
+                      bytes.size())) {
         throw std::ios_base::failure("Cannot write tree file");
     }
 }
@@ -100,30 +104,34 @@ Value read_value(std::istream& stream) {
 void create_empty_file(const std::filesystem::path& path) {
     const std::array<char, root_size> root{};
 #ifdef _WIN32
-    const HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
-                                    FILE_ATTRIBUTE_NORMAL, nullptr);
+    const HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr,
+                                    CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
-        throw std::ios_base::failure("Cannot create a new tree file",
+        throw std::ios_base::failure(
+            "Cannot create a new tree file",
             {static_cast<int>(GetLastError()), std::system_category()});
     }
     DWORD written = 0;
-    const bool success = WriteFile(file, root.data(), static_cast<DWORD>(root.size()),
-                                   &written, nullptr) != 0;
+    const bool success =
+        WriteFile(file, root.data(), static_cast<DWORD>(root.size()), &written,
+                  nullptr) != 0;
     const DWORD write_error = success ? ERROR_WRITE_FAULT : GetLastError();
     const bool closed = CloseHandle(file) != 0;
     if (!success || written != root.size()) {
-        throw std::ios_base::failure("Cannot write the empty root field",
+        throw std::ios_base::failure(
+            "Cannot write the empty root field",
             {static_cast<int>(write_error), std::system_category()});
     }
     if (!closed) {
-        throw std::ios_base::failure("Cannot close the new tree file",
+        throw std::ios_base::failure(
+            "Cannot close the new tree file",
             {static_cast<int>(GetLastError()), std::system_category()});
     }
 #else
     const int file = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0666);
     if (file == -1) {
         throw std::ios_base::failure("Cannot create a new tree file",
-            {errno, std::generic_category()});
+                                     {errno, std::generic_category()});
     }
     ssize_t written;
     do {
@@ -133,16 +141,16 @@ void create_empty_file(const std::filesystem::path& path) {
     const int close_error = ::close(file) == -1 ? errno : 0;
     if (written != static_cast<ssize_t>(root.size())) {
         throw std::ios_base::failure("Cannot write the empty root field",
-            {write_error, std::generic_category()});
+                                     {write_error, std::generic_category()});
     }
     if (close_error != 0) {
         throw std::ios_base::failure("Cannot close the new tree file",
-            {close_error, std::generic_category()});
+                                     {close_error, std::generic_category()});
     }
 #endif
 }
 
-} // namespace
+}  // namespace
 
 void FileTree::create(const std::filesystem::path& path) {
     require_closed();
@@ -216,7 +224,8 @@ void FileTree::reset_metadata() {
 }
 
 FileTree::Header FileTree::read_header(Offset offset) {
-    if (offset < root_size || offset > file_size_ || file_size_ - offset < header_size) {
+    if (offset < root_size || offset > file_size_ ||
+        file_size_ - offset < header_size) {
         throw std::runtime_error("Incomplete node header");
     }
     seekg(static_cast<std::streamoff>(offset));
@@ -226,9 +235,9 @@ FileTree::Header FileTree::read_header(Offset offset) {
         read_le<std::uint32_t>(*this),
         read_le<std::uint32_t>(*this),
     };
-    if (header.count == 0 || header.count > header.capacity
-        || record_size(header.capacity) > file_size_ - offset
-        || header.count > std::vector<Value>{}.max_size()) {
+    if (header.count == 0 || header.count > header.capacity ||
+        record_size(header.capacity) > file_size_ - offset ||
+        header.count > std::vector<Value>{}.max_size()) {
         throw std::runtime_error("Invalid node count or capacity");
     }
     return header;
@@ -245,7 +254,8 @@ FileTree::Node FileTree::read_node(Offset offset) {
 }
 
 void FileTree::validate() {
-    // Index record boundaries so that a link into an array is not mistaken for a node.
+    // Index record boundaries so that a link into an array is not mistaken for
+    // a node.
     std::unordered_set<Offset> unvisited;
     for (Offset offset = root_size; offset < file_size_;) {
         const auto header = read_header(offset);
@@ -364,7 +374,8 @@ void FileTree::insert(Value value) {
             }
             node.capacity *= 2;
         }
-        const auto index = boundary_index(node.values, value, Boundary::greater);
+        const auto index =
+            boundary_index(node.values, value, Boundary::greater);
         node.values.insert(node.values.begin() + index, value);
         if (grow) {
             const auto offset = append_node(node);

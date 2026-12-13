@@ -1,11 +1,11 @@
 #pragma once
 
-#include "file_tree.hpp"
-
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <vector>
+
+#include "file_tree.hpp"
 
 struct Money {
     std::int32_t rubles;
@@ -24,8 +24,8 @@ struct IntegerCodec {
 struct MoneyCodec {
     static FileTree::Value encode(Money money) {
         const auto cents = std::int64_t{money.rubles} * 100 + money.kopecks;
-        if (money.rubles < 0 || money.kopecks < 0 || money.kopecks >= 100
-            || cents > std::numeric_limits<FileTree::Value>::max()) {
+        if (money.rubles < 0 || money.kopecks < 0 || money.kopecks >= 100 ||
+            cents > std::numeric_limits<FileTree::Value>::max()) {
             throw std::invalid_argument("Некорректная сумма");
         }
         return static_cast<FileTree::Value>(cents);
@@ -33,7 +33,8 @@ struct MoneyCodec {
 
     static Money decode(FileTree::Value cents) {
         if (cents < 0) {
-            throw std::invalid_argument("Код суммы не может быть отрицательным");
+            throw std::invalid_argument(
+                "Код суммы не может быть отрицательным");
         }
         return {cents / 100, cents % 100};
     }
@@ -41,7 +42,7 @@ struct MoneyCodec {
 
 template <typename T, typename Codec>
 class TreeAdapter {
-public:
+   public:
     explicit TreeAdapter(FileTree& tree) : tree(tree) {}
 
     void insert(T value) { tree.insert(Codec::encode(value)); }
@@ -56,6 +57,6 @@ public:
         return result;
     }
 
-private:
+   private:
     FileTree& tree;
 };

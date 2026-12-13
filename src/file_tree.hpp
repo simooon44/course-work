@@ -6,7 +6,7 @@
 #include <vector>
 
 class FileTree : public std::fstream {
-public:
+   public:
     using Value = std::int32_t;
     using Offset = std::uint64_t;
 
@@ -34,7 +34,7 @@ public:
     std::uint64_t value_count() const;
     std::uint64_t node_count() const;
 
-private:
+   private:
     struct Header {
         Offset left;
         Offset right;

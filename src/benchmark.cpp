@@ -1,6 +1,3 @@
-#include "file_tree.hpp"
-#include "temp_directory.hpp"
-
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -11,6 +8,9 @@
 #include <random>
 #include <ratio>
 #include <vector>
+
+#include "file_tree.hpp"
+#include "temp_directory.hpp"
 
 constexpr int repeat_count = 5;
 
@@ -43,7 +43,8 @@ int main() {
               << std::fixed << std::setprecision(3);
     try {
         for (const int size : sizes) {
-            auto expected = std::vector(numbers.begin(), numbers.begin() + size);
+            auto expected =
+                std::vector(numbers.begin(), numbers.begin() + size);
             std::sort(expected.begin(), expected.end());
             std::array<double, repeat_count> insert_times{};
             std::array<double, repeat_count> traverse_times{};
@@ -72,11 +73,13 @@ int main() {
                 insert_times[run] = Milliseconds(inserted - start).count();
                 traverse_times[run] = Milliseconds(finished - inserted).count();
                 total_times[run] = Milliseconds(finished - start).count();
-                std::cout << size << ' ' << run + 1 << ' ' << insert_times[run] << ' '
-                          << traverse_times[run] << ' ' << total_times[run] << '\n';
+                std::cout << size << ' ' << run + 1 << ' ' << insert_times[run]
+                          << ' ' << traverse_times[run] << ' '
+                          << total_times[run] << '\n';
             }
             std::cout << size << " median " << median(insert_times) << ' '
-                      << median(traverse_times) << ' ' << median(total_times) << '\n';
+                      << median(traverse_times) << ' ' << median(total_times)
+                      << '\n';
         }
     } catch (const std::exception& error) {
         std::cerr << "Benchmark failed: " << error.what() << '\n';
