@@ -15,17 +15,10 @@
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
-#else
-#include <fcntl.h>
-#include <unistd.h>
-
-#include <cerrno>
-#endif
 
 namespace {
 
@@ -103,7 +96,6 @@ Value read_value(std::istream& stream) {
 
 void create_empty_file(const std::filesystem::path& path) {
     const std::array<char, root_size> root{};
-#ifdef _WIN32
     const HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr,
                                     CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
@@ -127,27 +119,6 @@ void create_empty_file(const std::filesystem::path& path) {
             "Cannot close the new tree file",
             {static_cast<int>(GetLastError()), std::system_category()});
     }
-#else
-    const int file = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0666);
-    if (file == -1) {
-        throw std::ios_base::failure("Cannot create a new tree file",
-                                     {errno, std::generic_category()});
-    }
-    ssize_t written;
-    do {
-        written = ::write(file, root.data(), root.size());
-    } while (written == -1 && errno == EINTR);
-    const int write_error = written == -1 ? errno : EIO;
-    const int close_error = ::close(file) == -1 ? errno : 0;
-    if (written != static_cast<ssize_t>(root.size())) {
-        throw std::ios_base::failure("Cannot write the empty root field",
-                                     {write_error, std::generic_category()});
-    }
-    if (close_error != 0) {
-        throw std::ios_base::failure("Cannot close the new tree file",
-                                     {close_error, std::generic_category()});
-    }
-#endif
 }
 
 }  // namespace
@@ -412,7 +383,6 @@ void FileTree::unlink_node(Location location, const Node& node) {
             header = read_header(successor);
         }
         if (successor != node.right) {
-            // Detach the successor before linking it to the old right subtree.
             write_link(incoming, header.right);
             write_link(successor + right_field, node.right);
         }
