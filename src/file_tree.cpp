@@ -10,7 +10,7 @@
 #include <limits>
 #include <ostream>
 #include <stdexcept>
-#include <system_error>
+#include <string>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -94,14 +94,24 @@ Value read_value(std::istream& stream) {
     return static_cast<Value>(std::int64_t{bits} - modulus);
 }
 
+std::ios_base::failure windows_file_error(const char* message, DWORD code) {
+    return std::ios_base::failure(std::string(message) + " (Windows error " +
+                                  std::to_string(code) + ")");
+}
+
 void create_empty_file(const std::filesystem::path& path) {
     const std::array<char, root_size> root{};
     const HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr,
                                     CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
-        throw std::ios_base::failure(
-            "Cannot create a new tree file",
-            {static_cast<int>(GetLastError()), std::system_category()});
+        const DWORD code = GetLastError();
+        if (code == ERROR_FILE_EXISTS || code == ERROR_ALREADY_EXISTS) {
+            throw windows_file_error("The file already exists", code);
+        }
+        if (code == ERROR_PATH_NOT_FOUND) {
+            throw windows_file_error("The folder does not exist", code);
+        }
+        throw windows_file_error("Cannot create a new tree file", code);
     }
     DWORD written = 0;
     const bool success =
@@ -110,14 +120,12 @@ void create_empty_file(const std::filesystem::path& path) {
     const DWORD write_error = success ? ERROR_WRITE_FAULT : GetLastError();
     const bool closed = CloseHandle(file) != 0;
     if (!success || written != root.size()) {
-        throw std::ios_base::failure(
-            "Cannot write the empty root field",
-            {static_cast<int>(write_error), std::system_category()});
+        throw windows_file_error("Cannot write the empty root field",
+                                 write_error);
     }
     if (!closed) {
-        throw std::ios_base::failure(
-            "Cannot close the new tree file",
-            {static_cast<int>(GetLastError()), std::system_category()});
+        throw windows_file_error("Cannot close the new tree file",
+                                 GetLastError());
     }
 }
 

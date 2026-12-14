@@ -39,8 +39,6 @@ benchmark: $(BENCHMARK)
 	./$(BENCHMARK)
 
 clean:
-ifeq ($(OS),Windows_NT)
-	powershell.exe -NoProfile -Command "foreach ($$file in '$(APP)', '$(TEST)', '$(BENCHMARK)') { if (Test-Path -LiteralPath $$file) { Remove-Item -LiteralPath $$file -ErrorAction Stop } }"
-else
-	$(RM) $(APP) $(TEST) $(BENCHMARK)
-endif
+	powershell.exe -NoProfile -Command "if (Test-Path -LiteralPath '$(APP)') { Remove-Item -LiteralPath '$(APP)' -ErrorAction Stop }"
+	powershell.exe -NoProfile -Command "if (Test-Path -LiteralPath '$(TEST)') { Remove-Item -LiteralPath '$(TEST)' -ErrorAction Stop }"
+	powershell.exe -NoProfile -Command "if (Test-Path -LiteralPath '$(BENCHMARK)') { Remove-Item -LiteralPath '$(BENCHMARK)' -ErrorAction Stop }"

@@ -22,7 +22,7 @@ static bool read_number(const char* prompt, std::int32_t& value) {
     }
     std::istringstream input(line);
     if (!(input >> value) || !(input >> std::ws).eof()) {
-        std::cout << "Введите целое число от -2147483648 до 2147483647.\n";
+        std::cout << "Enter an integer from -2147483648 to 2147483647.\n";
         return false;
     }
     return true;
@@ -77,7 +77,7 @@ int main() {
             continue;
         }
         if (command >= 3 && command <= 9 && !tree.is_open()) {
-            std::cout << "Сначала создайте или откройте файл.\n";
+            std::cout << "Create or open a file first.\n";
             continue;
         }
 
@@ -90,7 +90,7 @@ int main() {
                 case 1:
                 case 2: {
                     if (tree.is_open()) {
-                        std::cout << "Сначала закройте текущий файл.\n";
+                        std::cout << "Close the current file first.\n";
                         break;
                     }
                     std::cout << "Путь к файлу: ";
@@ -99,7 +99,7 @@ int main() {
                         break;
                     }
                     if (line.find_first_not_of(" \t\r") == std::string::npos) {
-                        std::cout << "Путь не может быть пустым.\n";
+                        std::cout << "The file path cannot be empty.\n";
                         break;
                     }
                     const auto path = std::filesystem::u8path(line);
@@ -152,11 +152,11 @@ int main() {
                     run_template_demo(std::cout);
                     break;
                 default:
-                    std::cout << "Нет такой команды.\n";
+                    std::cout << "Unknown command.\n";
                     break;
             }
         } catch (const std::exception& error) {
-            std::cout << "Ошибка: " << error.what() << '\n';
+            std::cout << "Error: " << error.what() << '\n';
         }
     }
 }
